@@ -147,6 +147,7 @@ command-line arguments, screenshots, or logs.
 | `GEMINI_API_KEY` | Private, dedicated Gemini project/key with appropriate provider quotas |
 | `GEMINI_EMBEDDING_MODEL` | Explicit model supported by your key; current code default is `gemini-embedding-001` |
 | `GEMINI_CHAT_MODEL` | Explicit model supported by your key; confirm availability before release rather than assuming the existing code default is available |
+| `GEMINI_MAX_OUTPUT_TOKENS` | Optional demo thinking + JSON token budget; default `2048`, integer 1024–8192. Gemini 3 demo requests use LOW thinking. |
 | `RETRIEVAL_MODE` | `hybrid` (default), `dense`, or `rrf` |
 | `TRUST_PROXY_HOPS` | `1` when public traffic reaches the API exclusively through Railway's direct edge proxy; otherwise `0` |
 | `DEMO_DAILY_GEMINI_CALL_LIMIT` | `40` by default, integer 1–1000 |
@@ -330,7 +331,8 @@ explicit re-ingestion; incompatible vectors are excluded from retrieval.
   Quota reservations are conservative and are not
   refunded. Store failures block requests instead of permitting unmetered calls.
 - Demo SDK retries and embedding retries are disabled. Provider requests have a
-  15-second timeout, generation is limited to 1,024 output tokens, retrieved
+  15-second timeout, demo generation defaults to a bounded 2,048-token thinking +
+  JSON budget (`GEMINI_MAX_OUTPUT_TOKENS`, 1024–8192) and Gemini 3 uses LOW thinking. Retrieved
   context to 12,000 characters/eight chunks, questions/queries to 2,000 characters,
   search results to 20, and JSON bodies to 16 KiB. No tools are enabled for Gemini.
 - Expired quota rows are cleaned in bounded batches after a one-day retention.
