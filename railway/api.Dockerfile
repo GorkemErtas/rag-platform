@@ -28,5 +28,6 @@ COPY --from=build /app/apps/api/dist/app.js /app/apps/api/dist/index.js apps/api
 COPY --from=build /app/apps/api/dist/scripts/ingest.js /app/apps/api/dist/scripts/init-demo.js apps/api/dist/scripts/
 COPY apps/api/drizzle apps/api/drizzle
 COPY demo-corpus demo-corpus
+COPY scripts/diagnose-demo.mjs scripts/diagnose-demo.mjs
 USER node
 CMD ["node", "apps/api/dist/index.js"]
