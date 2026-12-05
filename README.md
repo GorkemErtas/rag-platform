@@ -1,20 +1,25 @@
 # RAG PLATFORM
 
-A full-stack Retrieval-Augmented Generation (RAG) application built for
-the Playable Factory AI Software Engineer case study.
+A full-stack Retrieval-Augmented Generation (RAG) application developed as a document-grounded question-answering system.
 
 The application indexes the provided document corpus, retrieves relevant
 passages using balanced semantic and lexical search, and generates evidence-backed answers with
 citations to source documents. It also includes role-based access
 control, an admin dashboard, an MCP search interface and optional retrieval
-evaluation. The current setup runs locally with Docker PostgreSQL, an Express
-API and a Next.js frontend.
+evaluation. Local development uses Docker PostgreSQL, an Express API and a Next.js frontend; the public synthetic demo is deployed on Railway.
 
-For the public synthetic portfolio demo, see
-[Railway deployment](docs/RAILWAY_DEPLOYMENT.md). Its separate web/API images
-exclude the original case-study corpus and use a dedicated demo database,
-read-only USER sessions and persistent Gemini usage limits. Deployment and data
-initialization require operator review and explicit commands.
+## Live demo
+
+**[Open the RAG Platform demo](https://frontend-production-df8bd431.up.railway.app/)** · [Source code](https://github.com/GorkemErtas/rag-platform) · [Deployment guide](docs/RAILWAY_DEPLOYMENT.md)
+
+The public demo runs on **Railway**, with separate Next.js frontend and Express API services backed by a persistent **PostgreSQL + pgvector** database. Gemini provides embeddings and grounded answer generation. The API uses balanced semantic/full-text retrieval and returns paragraph-level citations; when the documents do not support a requested fact, the assistant abstains instead of inventing it.
+
+**Try these questions:**
+- Which languages does Aurora Garden version 1.1 support?
+- What caused the missing moonflower icons?
+- How much revenue does Aurora Garden earn? *(Expected: insufficient evidence.)*
+
+**Demo scope and availability:** This is a synthetic, fictional three-document corpus, not the original case-study dataset. Public sessions are read-only; administrative functions and MCP are not exposed in the hosted demo. To control Gemini costs, the shared demo has a **40-call daily quota** (reset at 00:00 UTC) and a **6-call minute quota**. Each uncached question can use up to two provider calls. A sleeping service may take additional time to wake. If the quota is reached, retry after it resets; do not interpret quota errors as retrieval quality results. Deployment uses Docker and environment-based secrets, with the original case-study corpus excluded from the deployed images.
 
 ## Features
 
@@ -97,8 +102,8 @@ packages/
 ### 1. Clone and install
 
 ``` bash
-git clone <repository-url>
-cd playable-factory-rag-case
+git clone https://github.com/GorkemErtas/rag-platform.git
+cd rag-platform
 pnpm install
 ```
 
