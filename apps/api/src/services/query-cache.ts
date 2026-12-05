@@ -5,6 +5,7 @@ import { EMBEDDING_CONFIG, RAG_CONFIG, RETRIEVAL_CONFIG } from "../config/consta
 import { TtlCache } from "../utils/ttl-cache.js";
 import { DEMO_PATHS } from "./demo-service.js";
 import { createChecksum, indexingFingerprint } from "./indexing-profile.js";
+import { generationLimits } from "./generation-config.js";
 
 const maxBytes = 2 * 1024 * 1024;
 export const queryEmbeddings = new TtlCache<number[]>({
@@ -27,7 +28,7 @@ export function cacheNamespaceForRevision(revision: string): string {
     demo: env.demoMode, embeddingModel: env.geminiEmbeddingModel, chatModel: env.geminiChatModel,
     embeddingProfile: indexingFingerprint(env.geminiEmbeddingModel), dimensions: EMBEDDING_CONFIG.dimensions,
     retrievalMode: env.retrievalMode, retrieval: RETRIEVAL_CONFIG, context: RAG_CONFIG,
-    generation: "grounded-json-v1", maxOutputTokens: env.demoMode ? 1024 : null,
+    generation: "grounded-json-v2", generationLimits: generationLimits(),
   }));
 }
 

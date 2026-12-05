@@ -100,3 +100,32 @@ test("limits reject fractional, nonfinite and out-of-range values", () => {
   assert.throws(() => validateSearch("  ", 5));
   assert.equal(validateSearch("  SDK v3  ", 5), "SDK v3");
 });
+
+test("each structural and provenance rejection reports its exact reason without relaxing validation", () => {
+  const context = buildEvidenceContext([passage(1)]);
+  const valid = { text: "The limit is 5 MB.", citationIds: ["chunk-1:p1"] };
+  const cases: [string, string][] = [
+    ["{", "invalid-json"],
+    ["null", "invalid-response-shape"],
+    [json([valid], false), "inconsistent-answer"],
+    [json([]), "invalid-response-shape"],
+    [json(Array(31).fill(valid)), "invalid-response-shape"],
+    [json([valid], true, "x".repeat(2001)), "invalid-response-shape"],
+    [json([{ ...valid, text: "" }]), "invalid-claim"],
+    [json([{ ...valid, text: "Invented [Source chunk-2]" }]), "invalid-claim"],
+    [json([{ ...valid, citationIds: [] }]), "missing-citations"],
+    [json([{ ...valid, citationIds: [1] }]), "invalid-citation"],
+    [json([{ ...valid, citations: [] }]), "invalid-citation"],
+    [json([{ ...valid, citationIds: ["chunk-1:p2"] }]), "unknown-passage"],
+    [json([{ text: "5 MB.", citations: [null] }]), "invalid-citation"],
+    [json([claim("chunk-99")]), "unknown-source"],
+    [json([claim("chunk-1", "50 MB")]), "quote-not-found"],
+    [json([valid], true, "Invented [Source chunk-2]"), "citation-in-missing-information"],
+  ];
+  for (const [raw, reason] of cases) {
+    const result = parseGroundedAnswer(raw, context);
+    assert.equal(result.validationReason, reason);
+    assert.equal(result.response.status, "error");
+    assert.deepEqual(result.response.sources, []);
+  }
+});
