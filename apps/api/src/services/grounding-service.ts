@@ -14,10 +14,16 @@ export interface EvidenceSource {
 }
 
 export type GroundingFailureReason =
+  | "generation-token-limit" | "generation-blocked" | "generation-incomplete" | "empty-response"
   | "invalid-json" | "invalid-response-shape" | "inconsistent-answer"
   | "invalid-claim" | "missing-citations" | "unknown-passage"
   | "invalid-citation" | "unknown-source" | "quote-not-found"
   | "citation-in-missing-information";
+
+export interface ValidationLocation {
+  claimIndex?: number;
+  citationIndex?: number;
+}
 
 export function noAnswerResponse(
   reason: NonNullable<ChatResponse["reason"]> = "insufficient-evidence",
@@ -73,9 +79,11 @@ export function parseGroundedAnswer(raw: string, sources: EvidenceSource[]): {
   response: ChatResponse;
   validation: "valid" | "insufficient-evidence" | "invalid-grounding";
   validationReason?: GroundingFailureReason;
+  validationLocation?: ValidationLocation;
 } {
-  const invalid = (validationReason: GroundingFailureReason) => ({
+  const invalid = (validationReason: GroundingFailureReason, validationLocation?: ValidationLocation) => ({
     response: noAnswerResponse("invalid-generation"), validation: "invalid-grounding" as const, validationReason,
+    ...(validationLocation ? { validationLocation } : {}),
   });
   let body: unknown;
   try { body = JSON.parse(raw); } catch { return invalid("invalid-json"); }
@@ -92,34 +100,34 @@ export function parseGroundedAnswer(raw: string, sources: EvidenceSource[]): {
   const passages = new Map(sources.flatMap((source) => source.passages).map((passage) => [passage.passageId, passage]));
   const cited = new Map<string, ChatSource>();
   const lines: string[] = [];
-  for (const claim of body.claims) {
+  for (const [claimIndex, claim] of body.claims.entries()) {
     if (!record(claim) || typeof claim.text !== "string" || !claim.text.trim() ||
-        claim.text.length > 4000 || /\[Source\b/i.test(claim.text)) return invalid("invalid-claim");
+        claim.text.length > 4000 || /\[Source\b/i.test(claim.text)) return invalid("invalid-claim", { claimIndex });
     const references: { sourceId: string; quote: string }[] = [];
     if (Array.isArray(claim.citationIds) && claim.citationIds.length > 0) {
-      if (claim.citations !== undefined) return invalid("invalid-citation");
-      for (const id of claim.citationIds) {
-        if (typeof id !== "string") return invalid("invalid-citation");
+      if (claim.citations !== undefined) return invalid("invalid-citation", { claimIndex });
+      for (const [citationIndex, id] of claim.citationIds.entries()) {
+        if (typeof id !== "string") return invalid("invalid-citation", { claimIndex, citationIndex });
         const passage = passages.get(id);
-        if (!passage) return invalid("unknown-passage");
+        if (!passage) return invalid("unknown-passage", { claimIndex, citationIndex });
         references.push({ sourceId: passage.sourceId, quote: passage.content });
       }
     } else if (Array.isArray(claim.citations) && claim.citations.length > 0 && claim.citationIds === undefined) {
-      for (const citation of claim.citations) {
-        if (!record(citation) || typeof citation.sourceId !== "string" || typeof citation.quote !== "string") return invalid("invalid-citation");
+      for (const [citationIndex, citation] of claim.citations.entries()) {
+        if (!record(citation) || typeof citation.sourceId !== "string" || typeof citation.quote !== "string") return invalid("invalid-citation", { claimIndex, citationIndex });
         const result = available.get(citation.sourceId);
-        if (!result) return invalid("unknown-source");
+        if (!result) return invalid("unknown-source", { claimIndex, citationIndex });
         const quote = normalizePassage(citation.quote);
-        if (!quote || !normalizePassage(result.content).includes(quote)) return invalid("quote-not-found");
+        if (!quote || !normalizePassage(result.content).includes(quote)) return invalid("quote-not-found", { claimIndex, citationIndex });
         references.push({ sourceId: citation.sourceId, quote: citation.quote });
       }
     } else {
-      return invalid("missing-citations");
+      return invalid("missing-citations", { claimIndex });
     }
     const claimSources = new Set<string>();
     for (const citation of references) {
       const result = available.get(citation.sourceId);
-      if (!result) return invalid("unknown-source");
+      if (!result) return invalid("unknown-source", { claimIndex });
       const source: ChatSource = cited.get(citation.sourceId) ?? {
         sourceId: citation.sourceId, path: result.documentPath, title: result.documentTitle,
         chunkIndex: result.chunkIndex, similarity: result.similarity, relevance: result.relevance, quotes: [],

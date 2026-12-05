@@ -17,6 +17,12 @@ test("cache namespaces isolate corpus, model, retrieval, and demo contexts witho
     env.demoMode = !env.demoMode;
     assert.notEqual(initial, cacheNamespaceForRevision("published-index-1"));
     env.demoMode = original.demoMode;
+    env.demoMode = true;
+    const demoNamespace = cacheNamespaceForRevision("published-index-1");
+    env.geminiMaxOutputTokens += 1024;
+    assert.notEqual(demoNamespace, cacheNamespaceForRevision("published-index-1"));
+    env.geminiMaxOutputTokens = original.geminiMaxOutputTokens;
+    env.demoMode = original.demoMode;
     env.retrievalMode = original.retrievalMode === "dense" ? "hybrid" : "dense";
     assert.notEqual(initial, cacheNamespaceForRevision("published-index-1"));
     assert.equal(queryCacheKey("scope", "  SDK?  "), queryCacheKey("scope", "SDK?"));

@@ -40,6 +40,8 @@ export const env = {
 
   geminiChatModel:
     process.env.GEMINI_CHAT_MODEL ?? "gemini-3.6-flash",
+  // Includes thinking as well as visible JSON. Keep demo generation bounded.
+  geminiMaxOutputTokens: integer("GEMINI_MAX_OUTPUT_TOKENS", 2048, 8192, 1024),
 
   corpusPath: path.resolve(
     rootDir,
